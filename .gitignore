@@ -1,0 +1,77 @@
+# ======================
+# Data (large / downloadable from Kaggle)
+# ======================
+data/raw/
+*.csv
+!data/sample/*.csv
+!data/processed/*_sample.csv
+
+# ======================
+# Python
+# ======================
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# ======================
+# Jupyter
+# ======================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# ======================
+# Environment and secrets
+# ======================
+.env
+*.env
+config.ini
+secrets.json
+credentials.json
+
+# ======================
+# Database
+# ======================
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+
+# ======================
+# Power BI
+# ======================
+*.pbix.bak
+*.pbi.tmp
+.pbi/
+*.tmp
+
+# ======================
+# IDE / Editor
+# ======================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ======================
+# OS files
+# ======================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ======================
+# Logs and temp files
+# ======================
+*.log
+*.tmp
+temp/
