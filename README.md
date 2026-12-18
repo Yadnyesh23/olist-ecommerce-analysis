@@ -47,4 +47,4 @@ Python (pandas, matplotlib, seaborn), PostgreSQL, Power BI, Git/GitHub
 *(to be added)*
 
 ## Author
-Your Name | LinkedIn | Email
+Yadnyesh Halde | LinkedIn | [Email Me](mailto:haldeyadnyesh88@gmail.com)

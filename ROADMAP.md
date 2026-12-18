@@ -8,10 +8,10 @@
 - [X] Install Git, create GitHub account
 - [X] Create repo `olist-ecommerce-analysis` and clone it
 - [ ] Create folders: data/raw, data/processed, notebooks, sql, dashboard/screenshots, reports, docs
-- [ ] Add .gitignore (data/raw/, .ipynb_checkpoints/, __pycache__/)
-- [ ] Download the 9 CSVs from Kaggle into data/raw/
-- [ ] Write README v1 (title, business problem, 6 questions)
-- [ ] First commit and push
+- [X] Add .gitignore (data/raw/, .ipynb_checkpoints/, __pycache__/)
+- [X] Download the 9 CSVs from Kaggle into data/raw/
+- [X] Write README v1 (title, business problem, 6 questions)
+- [X] First commit and push
 
 ## Phase 1: Understand the Data (Days 2-3)
 - [ ] Understand table relationships (orders is the center table)
