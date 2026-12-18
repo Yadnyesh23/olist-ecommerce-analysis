@@ -62,7 +62,7 @@ Valid delivery rows = status is `delivered`, customer delivery date is not null,
 | customer_state | 27 values, all uppercase 2-letter | No change | Matches Brazil's 26 states + DF |
 | Orders <-> customers | Every order has a customer and vice versa | No change | No orphans |
 | Zip prefix vs geolocation | 278 customers (0.28%) have no match | Keep rows, LEFT JOIN to geolocation, FK not enforced | Dropping them would lose real orders; state is still available from customer_state |
-| customer_city | 4,119 unique | <pending: whitespace/case/accent results> | <pending> |
+| customer_city | 4,119 unique | None needed | <pending> |
 
 ## Sellers
 | Column | Issue | Decision | Reason |
