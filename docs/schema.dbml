@@ -1,0 +1,153 @@
+// ==========================================================
+// Olist Brazilian E-commerce: cleaned (target) schema
+// PK = primary key, FK = foreign key
+// customer_id is per ORDER; customer_unique_id identifies the PERSON
+// ==========================================================
+
+Enum order_status_enum {
+  created
+  approved
+  invoiced
+  processing
+  shipped
+  delivered
+  unavailable
+  canceled
+}
+
+Enum payment_type_enum {
+  credit_card
+  boleto
+  voucher
+  debit_card
+  not_defined
+}
+
+// ---------------------- Core ----------------------
+
+Table orders {
+  order_id varchar [pk]
+  customer_id varchar [not null, ref: > customers.customer_id,
+    note: 'Unique per order, so effectively 1:1 with orders']
+  order_status order_status_enum [not null]
+  order_purchase_timestamp timestamp [not null]
+  order_approved_at timestamp [null, note: 'Null for some canceled/unapproved orders']
+  order_delivered_carrier_date timestamp [null, note: 'Null if not yet handed to carrier']
+  order_delivered_customer_date timestamp [null, note: 'Null for undelivered/canceled orders']
+  order_estimated_delivery_date timestamp [not null]
+
+  // Derived columns (added during cleaning)
+  delivery_days integer [null, note: 'delivered_customer_date - purchase_timestamp']
+  delay_days integer [null, note: 'delivered_customer_date - estimated_delivery_date; positive = late']
+  is_late boolean [null, note: 'delay_days > 0; null if not delivered']
+
+  indexes {
+    customer_id
+    order_purchase_timestamp
+    order_status
+  }
+  Note: 'Grain: one row per order. Central fact table.'
+}
+
+Table customers {
+  customer_id varchar [pk]
+  customer_unique_id varchar [not null,
+    note: 'NOT unique. Repeats when the same person orders again. Use for repeat-purchase analysis']
+  customer_zip_code_prefix integer [not null, ref: > geolocation.geolocation_zip_code_prefix]
+  customer_city varchar [not null]
+  customer_state char(2) [not null]
+
+  indexes {
+    customer_unique_id
+  }
+  Note: 'Grain: one row per customer_id (i.e. per order)'
+}
+
+Table order_items {
+  order_id varchar [not null, ref: > orders.order_id]
+  order_item_id integer [not null, note: 'Item sequence within an order (1, 2, 3...), repeats across orders']
+  product_id varchar [not null, ref: > products.product_id]
+  seller_id varchar [not null, ref: > sellers.seller_id]
+  shipping_limit_date timestamp [not null]
+  price numeric(10,2) [not null]
+  freight_value numeric(10,2) [not null]
+
+  indexes {
+    (order_id, order_item_id) [pk]
+    product_id
+    seller_id
+  }
+  Note: 'Grain: one row per item in an order. Join to orders carefully to avoid duplicating revenue.'
+}
+
+Table order_payments {
+  order_id varchar [not null, ref: > orders.order_id]
+  payment_sequential integer [not null, note: 'Payment sequence within an order']
+  payment_type payment_type_enum [not null]
+  payment_installments integer [not null]
+  payment_value numeric(10,2) [not null]
+
+  indexes {
+    (order_id, payment_sequential) [pk]
+  }
+  Note: 'Grain: one row per payment entry. An order can have several. Aggregate to order level before joining.'
+}
+
+Table order_reviews {
+  review_id varchar [not null, note: 'Not unique in raw data; some IDs repeat across orders']
+  order_id varchar [not null, ref: > orders.order_id]
+  review_score smallint [not null, note: 'Valid range: 1 to 5']
+  review_comment_title varchar [null, note: 'Mostly empty']
+  review_comment_message text [null, note: 'Mostly empty']
+  review_creation_date timestamp [not null]
+  review_answer_timestamp timestamp [not null]
+
+  indexes {
+    (review_id, order_id) [pk]
+    order_id
+  }
+  Note: 'Grain: one row per review. Raw data has orders with multiple reviews; cleaning keeps the latest per order.'
+}
+
+// ---------------------- Dimensions ----------------------
+
+Table products {
+  product_id varchar [pk]
+  product_category_name varchar [null, ref: > product_category_name_translation.product_category_name,
+    note: '~600 nulls in raw data. If filled with "unknown", add that row to the translation table']
+  product_name_length integer [null]
+  product_description_length integer [null]
+  product_photos_qty integer [null]
+  product_weight_g numeric [null, note: 'A couple of nulls in raw data']
+  product_length_cm numeric [null]
+  product_height_cm numeric [null]
+  product_width_cm numeric [null]
+
+  Note: 'Grain: one row per product'
+}
+
+Table sellers {
+  seller_id varchar [pk]
+  seller_zip_code_prefix integer [not null, ref: > geolocation.geolocation_zip_code_prefix]
+  seller_city varchar [not null]
+  seller_state char(2) [not null]
+
+  Note: 'Grain: one row per seller'
+}
+
+Table geolocation {
+  geolocation_zip_code_prefix integer [pk, note: 'Unique ONLY after aggregating the raw ~1M rows to one row per prefix']
+  geolocation_lat float [not null, note: 'Mean latitude per prefix']
+  geolocation_lng float [not null, note: 'Mean longitude per prefix']
+  geolocation_city varchar [not null, note: 'Most frequent city per prefix, standardised']
+  geolocation_state char(2) [not null]
+
+  Note: 'Grain after cleaning: one row per zip code prefix'
+}
+
+Table product_category_name_translation {
+  product_category_name varchar [pk, note: 'Portuguese name']
+  product_category_name_english varchar [not null]
+
+  Note: 'Lookup table. Raw file is missing a few categories used in products; add them manually.'
+}
