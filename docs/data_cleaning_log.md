@@ -51,8 +51,18 @@ Valid delivery rows = status is `delivered`, customer delivery date is not null,
 
 
 ## Customers
-| Column | Issue | Decision | Reason |
+
+| Check | Result | Decision | Reason |
 |---|---|---|---|
+| Nulls | 0 | None needed | - |
+| Duplicate rows | 0 | None needed | - |
+| customer_id unique | True (99,441) | Valid PK | - |
+| customer_unique_id | 96,096 unique | Kept all rows | Repeats are real returning customers, so customer_unique_id identifies the person |
+| Repeat customers | 2,997 people (3.1%) with 2+ customer_ids | Recorded; recompute on delivered orders only | Repeat definition must exclude canceled/unavailable orders |
+| customer_state | 27 values, all uppercase 2-letter | No change | Matches Brazil's 26 states + DF |
+| Orders <-> customers | Every order has a customer and vice versa | No change | No orphans |
+| Zip prefix vs geolocation | 278 customers (0.28%) have no match | Keep rows, LEFT JOIN to geolocation, FK not enforced | Dropping them would lose real orders; state is still available from customer_state |
+| customer_city | 4,119 unique | <pending: whitespace/case/accent results> | <pending> |
 
 ## Sellers
 | Column | Issue | Decision | Reason |
