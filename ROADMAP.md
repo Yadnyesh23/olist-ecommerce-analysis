@@ -14,15 +14,15 @@
 - [X] First commit and push
 
 ## Phase 1: Understand the Data (Days 2-3)
-- [ ] Understand table relationships (orders is the center table)
-- [ ] Note: customer_id is unique per order, use customer_unique_id for repeat rate
-- [ ] Note: one order can have multiple items and multiple payment rows (risk of duplicate revenue)
-- [ ] Note: some orders have multiple reviews
-- [ ] Note: 2016 data is tiny, late 2018 is incomplete
-- [ ] Decide which order statuses count as revenue (usually delivered)
-- [ ] Draw ER diagram (draw.io) and save to repo
-- [ ] Write data dictionary in docs/data_dictionary.md
-- [ ] Can explain how to go from customer to products and reviews
+- [X] Understand table relationships (orders is the center table)
+- [X] Note: customer_id is unique per order, use customer_unique_id for repeat rate
+- [X] Note: one order can have multiple items and multiple payment rows (risk of duplicate revenue)
+- [X] Note: some orders have multiple reviews
+- [X] Note: 2016 data is tiny, late 2018 is incomplete
+- [X] Decide which order statuses count as revenue (usually delivered)
+- [X] Draw ER diagram (draw.io) and save to repo
+- [X] Write data dictionary in docs/data_dictionary.md
+- [X] Can explain how to go from customer to products and reviews
 
 ## Phase 2: Data Cleaning in Python (Days 4-8)
 Notebook: 01_data_cleaning.ipynb

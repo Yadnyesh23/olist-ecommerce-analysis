@@ -18,6 +18,37 @@ This log contains the issue in the tables, what decision i made and what is the 
 | order_approved_at | 14 delivered orders with null approval | Keep, leave NaT | Approval time isn't used in core metrics. Order clearly completed. |
 | (consistency checks) | <counts from the checks above> | <decision> | <reason> |
 
+## Orders: Data-Quality Flags
+
+| Flag | Formula | Rows flagged | Purpose |
+|---|---|---|---|
+| carrier_date_anomaly | carrier_date < purchase_timestamp OR customer_date < carrier_date | <count> (166 + 23, minus overlap) | Marks orders with impossible carrier timestamps so carrier-based metrics can exclude them |
+| status_date_conflict | order_status != 'delivered' AND customer_date is not null | <count> | Marks status/date contradictions (e.g. 6 canceled orders with a delivery date); excluded from revenue and delivery metrics |
+
+## Orders: Feature Engineering
+
+Valid delivery rows = status is `delivered`, customer delivery date is not null, and delivery date >= purchase date. Delivery features are computed only on these rows and are NaN otherwise.
+
+| Feature | Formula | Purpose (business question) |
+|---|---|---|
+| delivery_days | (customer_date - purchase_timestamp) in fractional days, valid rows only | Actual delivery time (Q3, Q4) |
+| estimated_days | (estimated_delivery_date - purchase_timestamp) in fractional days | What Olist promised the customer (Q3) |
+| delay_days | (customer_date - estimated_delivery_date) in fractional days, valid rows only; positive = late | How late or early an order was (Q3) |
+| is_late | delay_days > 0, nullable boolean, <NA> for invalid/undelivered rows | Late-delivery % without counting undelivered orders as on time (Q3) |
+| delay_bucket | Bins of delay_days: On time / early, 1-3, 4-7, 7+ days late | Delay vs review score analysis (Q3) |
+| purchase_year | Year of purchase_timestamp | Yearly trends (Q6) |
+| purchase_month | Month number (1-12) of purchase_timestamp | Seasonality (Q6, Q7) |
+| year_month | Purchase month as YYYY-MM | Monthly trend and cohort grouping (Q6) |
+| purchase_dow | Day name of purchase_timestamp | Weekday ordering pattern (Q6) |
+| purchase_hour | Hour (0-23) of purchase_timestamp | Time-of-day ordering pattern (Q6) |
+| is_partial_period | year_month < '2017-01' OR > '2018-08' (cutoffs checked against monthly order counts) | Excludes sparse or incomplete months from trend charts (Q6) |
+
+**Design decisions**
+- Fractional days (`total_seconds() / 86400`) were used instead of `.dt.days`, which truncates.
+- Missing values were left as NaN/NaT, not imputed. `is_late` is a nullable boolean, so undelivered orders are not counted as on time.
+- Delivery features exclude rows with `status_date_conflict`, null delivery date, or delivery before purchase.
+- Final counts: <valid delivery rows> of 99,441 orders (<x>%) have valid delivery metrics.
+
 
 ## Customers
 | Column | Issue | Decision | Reason |
