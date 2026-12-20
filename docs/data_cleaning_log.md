@@ -71,6 +71,12 @@ Valid delivery rows = status is `delivered`, customer delivery date is not null,
 ## Products
 | Column | Issue | Decision | Reason |
 |---|---|---|---|
+|product_name_lenght, product_description_lenght, product_photos_qty|Useless columns|Removed them from the clean version| not needed for any business question |
+|product_weight_g, product_length_cm, product_height_cm, product_width_cm| This 4 columns are empty for 2 products, out of 32951 rows ,2 nulls each (same 2 products, 0.006% of 32,951) only 2 rows have this 4 columns as NaN|Kept rows, left as NaN, no imputation|Negligible share; imputing would invent values and dropping would orphan order_items. Aggregations ignore NaN.  |
+| product_weight_g | 4 products with weight = 0, all in cama_mesa_banho | Set to NaN, rows kept | No product weighs 0 g, so zero means missing. NaN is ignored in aggregates, whereas 0 would bias category averages down. Only 4 of 32,951 rows, a large category, so likely seller data entry rather than a category issue |
+| products_category_name | 610 products with null category (1.9% of 32,951 together with the 13 below) | Filled with "unknown" | Real products that may have orders; dropping would lose revenue |
+| products_category_translation_name.product_category_english  | 2 categories missing: portateis_cozinha_e_preparadores_de_alimentos (10 products), pc_gamer (3 products) | Added English names manually | Prevents null English names and keeps the FK valid |
+| products_category_translation_name.product_category_english | No row for "unknown" | Added "unknown" -> "unknown" | Needed for the filled nulls |
 
 ## Order_Items
 | Column | Issue | Decision | Reason |
