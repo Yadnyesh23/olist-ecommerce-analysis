@@ -26,6 +26,15 @@
 
 ## Phase 2: Data Cleaning in Python (Days 4-8)
 Notebook: 01_data_cleaning.ipynb
+- [X] Orders table cleaning and feature engineering
+- [X] Customers table cleaning and feature engineering
+- [X] Products table cleaning and feature engineering
+- [ ] Geolocation table cleaning and feature engineering
+- [ ] Orders_review table cleaning and feature engineering
+- [ ] Orders_Items table cleaning and feature engineering
+- [ ] Order_Payments table cleaning and feature engineering
+- [ ] Sellers table cleaning and feature engineering
+- [X] Product_Category_Name_Translation table cleaning and feature engineering
 - [ ] For each table run: shape, info(), isnull().sum(), duplicated().sum(), describe()
 - [ ] orders: convert 5 timestamps to datetime, check null delivery dates vs status
 - [ ] order_items: check price/freight outliers and negatives
