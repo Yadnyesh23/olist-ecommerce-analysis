@@ -1,0 +1,356 @@
+// ==========================================================
+// Olist Brazilian E-commerce: Processed Analytics Schema
+// PK = Primary Key, FK = Foreign Key
+// customer_id is per ORDER
+// customer_unique_id identifies the PERSON
+// ==========================================================
+
+
+// ==========================================================
+// ENUMS
+// ==========================================================
+
+Enum order_status_enum {
+  created
+  approved
+  invoiced
+  processing
+  shipped
+  delivered
+  unavailable
+  canceled
+}
+
+Enum payment_type_enum {
+  credit_card
+  boleto
+  voucher
+  debit_card
+  not_defined
+}
+
+
+// ==========================================================
+// 1. CUSTOMERS
+// ==========================================================
+
+Table customers {
+  customer_id varchar [pk]
+  customer_unique_id varchar [not null]
+  customer_zip_code_prefix bigint
+  customer_city varchar
+  customer_state char(2)
+
+  indexes {
+    customer_unique_id
+    customer_state
+  }
+
+  Note: 'Grain: one row per customer_id. A person may have multiple customer_ids.'
+}
+
+
+// ==========================================================
+// 2. CUSTOMER SUMMARY (PROCESSED)
+// ==========================================================
+
+Table customer_summary {
+  customer_unique_id varchar [pk]
+  total_orders bigint
+  first_order_date timestamp
+  last_order_date timestamp
+  is_repeat_customer boolean
+  first_order_month varchar
+  customer_lifespan_days bigint
+  days_since_last_order bigint
+
+  indexes {
+    is_repeat_customer
+    first_order_month
+  }
+
+  Note: 'Grain: one row per unique customer. Used for customer retention and repeat purchase analysis.'
+}
+
+
+// ==========================================================
+// 3. GEOLOCATION
+// ==========================================================
+
+Table geolocation {
+  geolocation_zip_code_prefix bigint [pk]
+  geolocation_lat double
+  geolocation_lng double
+  geolocation_city varchar
+  geolocation_state char(2)
+
+  // Derived columns
+  n_raw_records bigint
+
+  Note: 'Grain: one row per ZIP code prefix after aggregation.'
+}
+
+
+// ==========================================================
+// 4. ORDERS
+// ==========================================================
+
+Table orders {
+  order_id varchar [pk]
+  customer_id varchar [not null, ref: > customers.customer_id]
+  order_status order_status_enum [not null]
+
+  order_purchase_timestamp timestamp [not null]
+  order_approved_at timestamp
+  order_delivered_carrier_date timestamp
+  order_delivered_customer_date timestamp
+  order_estimated_delivery_date timestamp
+
+  // Derived columns
+  carrier_date_anomaly boolean
+  status_date_conflict boolean
+  delivery_days double
+  estimated_days double
+  delay_days double
+  is_late boolean
+  delay_bucket varchar
+  purchase_year integer
+  purchase_month integer
+  year_month varchar
+  purchase_dow varchar
+  purchase_hour integer
+  is_partial_period boolean
+
+  indexes {
+    customer_id
+    order_purchase_timestamp
+    order_status
+    purchase_year
+    year_month
+    is_late
+  }
+
+  Note: 'Grain: one row per order. Central fact table for order and delivery analysis.'
+}
+
+
+// ==========================================================
+// 5. ORDER ITEMS
+// ==========================================================
+
+Table order_items {
+  order_id varchar [not null, ref: > orders.order_id]
+  order_item_id bigint [not null]
+  product_id varchar [not null, ref: > products.product_id]
+  seller_id varchar [not null, ref: > sellers.seller_id]
+
+  shipping_limit_date timestamp
+  price double
+  freight_value double
+
+  // Derived columns
+  item_total double
+  freight_ratio double
+  is_free_shipping boolean
+
+  indexes {
+    (order_id, order_item_id) [pk]
+    product_id
+    seller_id
+  }
+
+  Note: 'Grain: one row per item within an order.'
+}
+
+
+// ==========================================================
+// 6. ORDER PAYMENTS
+// ==========================================================
+
+Table order_payments {
+  order_id varchar [not null, ref: > orders.order_id]
+  payment_sequential bigint [not null]
+  payment_type payment_type_enum
+  payment_installments bigint
+  payment_value double
+
+  indexes {
+    (order_id, payment_sequential) [pk]
+    payment_type
+  }
+
+  Note: 'Grain: one row per payment entry. An order can have multiple payments.'
+}
+
+
+// ==========================================================
+// 7. ORDER REVIEWS
+// ==========================================================
+
+Table order_reviews {
+  review_id varchar [not null]
+  order_id varchar [not null, ref: > orders.order_id]
+  review_score bigint
+
+  review_comment_title varchar
+  review_comment_message text
+
+  review_creation_date timestamp
+  review_answer_timestamp timestamp
+
+  // Derived columns
+  review_before_purchase boolean
+  review_before_delivery boolean
+  shared_review_id boolean
+  is_latest_review boolean
+  has_title boolean
+  has_comment boolean
+  comment_length double
+  response_days double
+  score_band varchar
+
+  indexes {
+    (review_id, order_id) [pk]
+    order_id
+    review_score
+  }
+
+  Note: 'Grain: one row per review. Multiple reviews may exist for an order.'
+}
+
+
+// ==========================================================
+// 8. ORDER SUMMARY (PROCESSED)
+// ==========================================================
+
+Table order_summary {
+  order_id varchar [pk, ref: > orders.order_id]
+
+  items_value double
+  total_freight double
+  item_count bigint
+  n_distinct_products bigint
+  n_sellers bigint
+  order_value double
+
+  Note: 'Grain: one row per order with aggregated item and freight values.'
+}
+
+
+// ==========================================================
+// 9. PAYMENT SUMMARY (PROCESSED)
+// ==========================================================
+
+Table payment_summary {
+  order_id varchar [pk, ref: > orders.order_id]
+
+  payment_total double
+  n_payments bigint
+  n_payment_types bigint
+  max_installments bigint
+  uses_voucher boolean
+  has_sequence_anomaly boolean
+  primary_payment_type varchar
+  payment_diff double
+  has_amount_mismatch boolean
+
+  Note: 'Grain: one row per order with aggregated payment information.'
+}
+
+
+// ==========================================================
+// 10. PRODUCTS
+// ==========================================================
+
+Table products {
+  product_id varchar [pk]
+  product_category_name varchar
+
+  product_weight_g double
+  product_length_cm double
+  product_height_cm double
+  product_width_cm double
+
+  // Derived columns
+  product_volume_cm3 double
+  product_category_name_english varchar
+
+  indexes {
+    product_category_name
+    product_category_name_english
+  }
+
+  Note: 'Grain: one row per product. Product dimensions and translated category.'
+}
+
+
+// ==========================================================
+// 11. REVIEW SUMMARY (PROCESSED)
+// ==========================================================
+
+Table review_summary {
+  order_id varchar [pk, ref: > orders.order_id]
+
+  review_id varchar
+  review_score bigint
+  score_band varchar
+  has_comment boolean
+  comment_length double
+  n_reviews bigint
+  review_scores_differ boolean
+  review_before_delivery boolean
+  review_answer_timestamp timestamp
+
+  Note: 'Grain: one row per order with selected review and aggregated review information.'
+}
+
+
+// ==========================================================
+// 12. SELLERS
+// ==========================================================
+
+Table sellers {
+  seller_id varchar [pk]
+  seller_zip_code_prefix bigint
+  seller_city varchar
+  seller_state char(2)
+
+  // Derived columns
+  seller_region varchar
+
+  indexes {
+    seller_state
+    seller_region
+  }
+
+  Note: 'Grain: one row per seller.'
+}
+
+
+// ==========================================================
+// 13. PRODUCT CATEGORY TRANSLATION
+// ==========================================================
+
+Table product_category_name_translation {
+  product_category_name varchar [pk]
+  product_category_name_english varchar
+
+  Note: 'Lookup table for Portuguese to English product categories.'
+}
+
+
+// ==========================================================
+// ADDITIONAL RELATIONSHIPS
+// ==========================================================
+
+// Customer to customer summary
+Ref: customers.customer_unique_id > customer_summary.customer_unique_id
+
+// Customer to geolocation
+Ref: customers.customer_zip_code_prefix > geolocation.geolocation_zip_code_prefix
+
+// Seller to geolocation
+Ref: sellers.seller_zip_code_prefix > geolocation.geolocation_zip_code_prefix
+
+// Product to category translation
+Ref: products.product_category_name > product_category_name_translation.product_category_name
